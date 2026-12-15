@@ -1,0 +1,109 @@
+{
+  "name": "cron-heartbeat-devkit",
+  "displayName": "Cron, Schedule & Heartbeat DevKit — Explainer, Timezones & Alerts",
+  "description": "Zero-dependency Cron, Schedule & Heartbeat workbench for VS Code, Cursor & Windsurf: 5/6-field & macro cron parser, plain-English explainer, multi-timezone next-run simulator, production footgun linter, visual builder, GitHub Actions/Kubernetes/Cloudflare/crontab/systemd/curl exporters, and optional Dead Man's Switch heartbeat monitoring.",
+  "version": "1.0.0",
+  "publisher": "adityawirawan002",
+  "license": "MIT",
+  "author": {
+    "name": "adityawirawan002"
+  },
+  "homepage": "https://monitor.monis.dpdns.org",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/adityawirawan002/cron-heartbeat-devkit-vscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/adityawirawan002/cron-heartbeat-devkit-vscode/issues"
+  },
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#0b1320",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Debuggers",
+    "Linters",
+    "Formatters"
+  ],
+  "keywords": [
+    "cron",
+    "crontab",
+    "schedule",
+    "github-actions",
+    "kubernetes",
+    "systemd",
+    "timezone",
+    "devops",
+    "heartbeat",
+    "monitoring",
+    "alerts",
+    "timer",
+    "automation"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onView:cronDevkit.sidebarView",
+    "onCommand:cronDevkit.open",
+    "onCommand:cronDevkit.explainSelection",
+    "onCommand:cronDevkit.nextRunsSelection"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "cron-heartbeat-devkit",
+          "title": "Cron & Heartbeat DevKit",
+          "icon": "media/sidebar-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "cron-heartbeat-devkit": [
+        {
+          "type": "webview",
+          "id": "cronDevkit.sidebarView",
+          "name": "Cron & Heartbeat DevKit"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "cronDevkit.open",
+        "title": "Cron & Heartbeat DevKit: Open Sidebar"
+      },
+      {
+        "command": "cronDevkit.explainSelection",
+        "title": "Cron & Heartbeat DevKit: Explain Selected Cron Expression"
+      },
+      {
+        "command": "cronDevkit.nextRunsSelection",
+        "title": "Cron & Heartbeat DevKit: Show Next Runs for Selection"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "cronDevkit.explainSelection",
+          "when": "editorHasSelection",
+          "group": "cronDevkit@1"
+        },
+        {
+          "command": "cronDevkit.nextRunsSelection",
+          "when": "editorHasSelection",
+          "group": "cronDevkit@2"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test test/core.test.js",
+    "icon": "node scripts/generate-icon.mjs",
+    "pack:vsix": "node scripts/pack-vsix.mjs",
+    "build": "node scripts/generate-icon.mjs && node scripts/pack-vsix.mjs"
+  }
+}
