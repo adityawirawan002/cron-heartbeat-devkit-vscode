@@ -18,10 +18,14 @@ const {
   lintCron,
   exportPlatformSnippets,
   validateProApiKey,
+  validateHttpsUrl,
   listHeartbeats,
   createHeartbeat,
   deleteHeartbeat,
-  sendTestPing
+  sendTestPing,
+  createProCheckout,
+  activateProCheckout,
+  getProStatus
 } = require("../src/core");
 const { renderWebviewHtml } = require("../src/webview");
 
@@ -346,6 +350,10 @@ test("Cloud Heartbeat Monitor client calls monitor.monis.dpdns.org endpoints wit
   const apiKey = "mcpw_test_heartbeat_key_123456";
   assert.equal(validateProApiKey(`  ${apiKey}  `), apiKey);
   assert.throws(() => validateProApiKey("bad_key"), /must start with 'mcpw_'/);
+  assert.equal(
+    validateHttpsUrl("https://monitor.monis.dpdns.org/?payChain=base&payMicros=5003456&payTo=0xabc&payPlan=30d"),
+    "https://monitor.monis.dpdns.org/?payChain=base&payMicros=5003456&payTo=0xabc&payPlan=30d"
+  );
 
   const calls = [];
   const mockFetch = async (url, init) => {
@@ -435,6 +443,7 @@ test("renderWebviewHtml enforces strict cryptographic nonce CSP, zero unsafe DOM
   assert.notEqual(cspMatch1[1], cspMatch2[1], "Each render must generate a fresh nonce");
 
   assert.ok(html1.includes("default-src 'none'"), "CSP must deny default-src");
+  assert.ok(html1.includes(`style-src 'nonce-${cspMatch1[1]}'`), "CSP must enforce style-src nonce");
   assert.ok(html1.includes(`<script nonce="${cspMatch1[1]}">`), "Script tag must match CSP nonce");
   assert.ok(!html1.includes("unsafe-eval"), "CSP must never allow unsafe-eval");
 
@@ -444,6 +453,9 @@ test("renderWebviewHtml enforces strict cryptographic nonce CSP, zero unsafe DOM
   assert.ok(html1.includes('data-tab="export"'));
   assert.ok(html1.includes('data-tab="heartbeat"'));
   assert.ok(html1.includes("https://monitor.monis.dpdns.org"));
+  assert.ok(html1.includes("1. Generate Exact USDC Amount"));
+  assert.ok(html1.includes("2. Verify &amp; Auto-Activate Key"));
+  assert.ok(html1.includes("Pay Exact USDC in Browser Wallet →"));
 
   // Static security audit of src/webview.js
   const webviewSrc = fs.readFileSync(path.join(__dirname, "..", "src", "webview.js"), "utf8");
@@ -453,6 +465,8 @@ test("renderWebviewHtml enforces strict cryptographic nonce CSP, zero unsafe DOM
   assert.equal(/\beval\s*\(/.test(webviewSrc), false, "src/webview.js must not use eval()");
   assert.equal(/\bnew\s+Function\s*\(/.test(webviewSrc), false, "src/webview.js must not use new Function()");
   assert.equal(/\bon[a-z]+\s*=\s*["']/i.test(html1), false, "Rendered HTML must not contain inline on*= event handlers");
+  const htmlWithoutScript = html1.replace(/<script[\s\S]*?<\/script>/g, "");
+  assert.equal(/\sstyle\s*=/i.test(htmlWithoutScript), false, "Rendered HTML must not contain inline style= attributes");
 
   // Inline webview script parses cleanly as valid JavaScript
   const scriptMatch = html1.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/);
@@ -465,10 +479,11 @@ test("package.json declares zero dependencies and exact publisher/commands/views
   assert.equal(pkg.name, "cron-heartbeat-devkit");
   assert.equal(pkg.displayName, "Cron, Schedule & Heartbeat DevKit — Explainer, Timezones & Alerts");
   assert.equal(pkg.publisher, "adityawirawan002");
-  assert.equal(pkg.version, "1.0.0");
+  assert.equal(pkg.version, "1.1.3");
   assert.equal(pkg.license, "MIT");
   assert.equal(pkg.homepage, "https://monitor.monis.dpdns.org");
-  assert.equal(pkg.repository.url, "https://github.com/adityawirawan002/cron-heartbeat-devkit-vscode.git");
+  assert.equal("repository" in pkg, false);
+  assert.equal("bugs" in pkg, false);
   assert.equal(pkg.dependencies, undefined);
   assert.equal(pkg.devDependencies, undefined);
 
@@ -487,4 +502,168 @@ test("package.json declares zero dependencies and exact publisher/commands/views
     "cronDevkit.explainSelection",
     "cronDevkit.nextRunsSelection"
   ]);
+});
+
+test("In-IDE 2-step Pro checkout helpers validate inputs and call /api/pro/checkout + /api/pro/activate", async () => {
+  await assert.rejects(() => createProCheckout({ chain: "polygon", plan: "30d" }), /base.*arbitrum.*solana/i);
+  await assert.rejects(() => createProCheckout({ chain: "base", plan: "365d" }), /7d.*30d.*90d/i);
+  await assert.rejects(() => activateProCheckout({ intentId: "", claimSecret: "", txHash: "0x123" }), /Step 1/i);
+
+  const calls = [];
+  const mockFetch = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method, body: JSON.parse(init.body) });
+    if (String(url).endsWith("/api/pro/checkout")) {
+      return {
+        ok: true,
+        status: 201,
+        statusText: "Created",
+        async text() {
+          return JSON.stringify({
+            ok: true,
+            intentId: "chk_cron_90",
+            claimSecret: "sec_cron_90",
+            chain: "base",
+            plan: "90d",
+            receiver: "0x1111111111111111111111111111111111111111",
+            usdcContract: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            exactAmountMicros: "12007777",
+            exactAmountUsdc: "12.007777",
+            payerAddress: null,
+            createdAt: "2026-12-15T12:00:00.000Z",
+            expiresAt: "2026-12-15T12:30:00.000Z",
+            expiresAtUnix: 1797337800
+          });
+        }
+      };
+    }
+    if (String(url).endsWith("/api/pro/activate")) {
+      return {
+        ok: true,
+        status: 201,
+        statusText: "Created",
+        async text() {
+          return JSON.stringify({
+            ok: true,
+            apiKey: "mcpw_cronkey90days1234",
+            plan: "90d",
+            chain: "base",
+            txHash: "0x" + "b".repeat(64),
+            intentId: "chk_cron_90",
+            amountUsdc: "12.007777",
+            exactAmountMicros: "12007777",
+            expiresAt: "2027-03-15T12:00:00.000Z",
+            expiresAtUnix: 1805025600,
+            maxMonitors: 15
+          });
+        }
+      };
+    }
+    return { ok: false, status: 404, statusText: "Not Found", async text() { return "{}"; } };
+  };
+
+  const quote = await createProCheckout({ chain: "base", plan: "90d", fetchImpl: mockFetch });
+  assert.equal(quote.exactAmountUsdc, "12.007777");
+  assert.equal(calls[0].url, "https://monitor.monis.dpdns.org/api/pro/checkout");
+
+  const act = await activateProCheckout({
+    intentId: quote.intentId,
+    claimSecret: quote.claimSecret,
+    txHash: "0x" + "b".repeat(64),
+    fetchImpl: mockFetch
+  });
+  assert.equal(act.ok, true);
+  assert.equal(act.apiKey, "mcpw_cronkey90days1234");
+  assert.equal(calls[1].url, "https://monitor.monis.dpdns.org/api/pro/activate");
+});
+
+test("createProCheckout supports arbitrum and getProStatus calls GET /api/pro/status", async () => {
+  const calls = [];
+  const mockFetch = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method, headers: init.headers, body: init.body ? JSON.parse(init.body) : null });
+    if (String(url).endsWith("/api/pro/checkout")) {
+      return {
+        ok: true,
+        status: 201,
+        statusText: "Created",
+        async text() {
+          return JSON.stringify({
+            ok: true,
+            intentId: "chk_cron_arb",
+            claimSecret: "sec_cron_arb",
+            chain: "arbitrum",
+            plan: "30d",
+            receiver: "0x01407d4879c916aB865B9405a6cbBe98a21117E5",
+            usdcContract: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+            exactAmountMicros: "5003456",
+            exactAmountUsdc: "5.003456",
+            expiresAt: "2026-12-15T12:30:00.000Z",
+            expiresAtUnix: 1797337800
+          });
+        }
+      };
+    }
+    if (String(url).endsWith("/api/pro/status")) {
+      return {
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        async text() {
+          return JSON.stringify({
+            ok: true,
+            active: true,
+            plan: "30d",
+            chain: "arbitrum",
+            daysRemaining: 27,
+            usage: { heartbeats: 3 },
+            limits: { heartbeats: 15 }
+          });
+        }
+      };
+    }
+    return { ok: false, status: 404, statusText: "Not Found", async text() { return "{}"; } };
+  };
+
+  const quote = await createProCheckout({
+    chain: "arbitrum",
+    plan: "30d",
+    payerAddress: "0x5555555555555555555555555555555555555555",
+    fetchImpl: mockFetch
+  });
+  assert.equal(quote.chain, "arbitrum");
+  assert.equal(quote.exactAmountUsdc, "5.003456");
+  assert.equal(calls[0].body.chain, "arbitrum");
+
+  await assert.rejects(
+    () => createProCheckout({ chain: "arbitrum", plan: "30d", payerAddress: "bad-evm", fetchImpl: mockFetch }),
+    /EVM address/i
+  );
+
+  const st = await getProStatus({ apiKey: "mcpw_cronkey12345678", fetchImpl: mockFetch });
+  assert.equal(st.active, true);
+  assert.equal(st.chain, "arbitrum");
+  assert.equal(st.daysRemaining, 27);
+  assert.equal(calls[1].url, "https://monitor.monis.dpdns.org/api/pro/status");
+  assert.equal(calls[1].headers.Authorization || calls[1].headers.authorization, "Bearer mcpw_cronkey12345678");
+
+  const html = renderWebviewHtml({});
+  assert.match(html, /<option value="arbitrum">Arbitrum USDC<\/option>/);
+  assert.match(html, /id="pro-active-badge"/);
+  assert.equal(/\sstyle\s*=/i.test(html), false);
+});
+
+test("Companion DeFi & MCP suite links are exported and rendered in footer with strict CSP", () => {
+  const { COMPANION_LINKS } = require("../src/core");
+  assert.equal(COMPANION_LINKS.sharpTerminal, "https://sharp.monis.dpdns.org/");
+  assert.equal(COMPANION_LINKS.sharpPerps, "https://sharp.monis.dpdns.org/perps");
+  assert.equal(COMPANION_LINKS.sharpCopyWhales, "https://sharp.monis.dpdns.org/copy-whales");
+  assert.equal(COMPANION_LINKS.moniSwap, "https://swap.monis.dpdns.org/");
+  assert.equal(COMPANION_LINKS.agentRoute, "https://route.monis.dpdns.org/");
+  assert.equal(COMPANION_LINKS.defiAgentTools, "https://adityawirawan002.github.io/defi-agent-tools/");
+  assert.equal(COMPANION_LINKS.huggingface, "https://huggingface.co/Moni73");
+  const html = renderWebviewHtml({ cspSource: "vscode-webview://unit-test" });
+  for (const url of Object.values(COMPANION_LINKS)) {
+    assert.ok(html.includes(url), `Missing companion URL ${url}`);
+  }
+  assert.ok(html.includes("npx @moni73/sharp-poly-cli@1.4.0"));
+  assert.ok(html.includes("npx @moni73/defi-agent-tools@1.2.0"));
 });

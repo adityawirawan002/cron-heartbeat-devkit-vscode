@@ -47,6 +47,14 @@ Select any cron expression (even inside YAML like `- cron: '30 2 * * 1-5'`) and 
 - **Strict Webview CSP** — cryptographic per-render `nonce`, `default-src 'none'`, zero `unsafe-eval`, and zero `innerHTML`.
 - Network calls to `https://monitor.monis.dpdns.org` happen only when you explicitly use the optional **Heartbeat Watch** tab.
 
+## Live Non-Custodial DeFi & MCP Companion Suite (Optional)
+
+- **[Sharp Terminal v2.4.0](https://sharp.monis.dpdns.org/)** — Live prediction market intelligence with [/perps](https://sharp.monis.dpdns.org/perps) (89 Polymarket Perps), [/copy-whales](https://sharp.monis.dpdns.org/copy-whales), and CLI `npx @moni73/sharp-poly-cli@1.4.0`
+- **[MoniSwap Top-50 Solana Rug-Shield](https://swap.monis.dpdns.org/)** — Non-custodial Solana rug scanner & Jupiter Ultra V2 routing
+- **[AgentRoute 40 Bridge Corridors (59 Chains)](https://route.monis.dpdns.org/)** — Multi-rail cross-chain bridge & swap routing
+- **[DeFi AI-Agent Tool Playground (`@moni73/defi-agent-tools@1.2.0`)](https://adityawirawan002.github.io/defi-agent-tools/)** — Interactive MCP & CLI DeFi agent tools (`npx @moni73/defi-agent-tools@1.2.0`)
+- **[7 Hugging Face Spaces + Open Dataset](https://huggingface.co/Moni73)** — Live interactive DeFi/MCP Spaces and open datasets
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

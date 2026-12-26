@@ -31,10 +31,10 @@ function renderWebviewHtml(webview) {
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${cspSource} 'unsafe-inline'; script-src 'nonce-${nonce}'; img-src ${cspSource} data:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; img-src ${cspSource} data:;" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cron, Schedule &amp; Heartbeat DevKit</title>
-  <style>
+  <style nonce="${nonce}">
     :root {
       --accent: #38bdf8;
       --accent-2: #f59e0b;
@@ -396,6 +396,84 @@ function renderWebviewHtml(webview) {
       margin-top: 6px;
       min-height: 15px;
     }
+    .w-82 { max-width: 82px; }
+    .w-110 { max-width: 110px; }
+    .w-auto { width: auto; }
+    .m-0 { margin: 0; }
+    .mb-2 { margin-bottom: 2px; }
+    .mt-6 { margin-top: 6px; }
+    .row-between { justify-content: space-between; }
+    .checkout-details {
+      margin-top: 6px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 8px;
+      background: var(--input-bg);
+    }
+    .checkout-summary {
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      list-style: none;
+    }
+    .checkout-body { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .checkout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .quote-box {
+      margin-top: 4px;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 7px 8px;
+      background: var(--accent-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .quote-amount {
+      font-family: var(--mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .quote-addr {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      word-break: break-all;
+    }
+    .quote-note {
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .action-bar {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .action-bar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+    .companion-link-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      color: var(--accent, var(--vscode-textLink-foreground, #4ea1ff));
+      font: inherit;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .companion-link-btn:hover {
+      opacity: 0.85;
+    }
   </style>
 </head>
 <body>
@@ -432,7 +510,7 @@ function renderWebviewHtml(webview) {
           <label for="tz-select">Display Timezone</label>
           <select id="tz-select"></select>
         </div>
-        <div style="max-width: 82px;">
+        <div class="w-82">
           <label for="count-select">Next Runs</label>
           <select id="count-select">
             <option value="5">5</option>
@@ -479,12 +557,12 @@ function renderWebviewHtml(webview) {
     <div class="card stack">
       <div class="section-title">
         <span>Generated Expression</span>
-        <label class="checkbox-row" style="margin:0;">
+        <label class="checkbox-row m-0">
           <input id="builder-six-field" type="checkbox" />
           <span>6-field (seconds)</span>
         </label>
       </div>
-      <div id="builder-output" class="explain-box mono" style="margin-bottom:2px;">30 2 * * 1-5</div>
+      <div id="builder-output" class="explain-box mono mb-2">30 2 * * 1-5</div>
       <div id="builder-explain" class="muted">At 02:30 UTC every Monday through Friday</div>
       <div class="row">
         <button id="btn-builder-copy" type="button" class="btn">Copy</button>
@@ -496,7 +574,7 @@ function renderWebviewHtml(webview) {
     <div id="builder-second-row" class="builder-row hidden">
       <div class="builder-head">
         <strong>Second (0-59)</strong>
-        <select id="b-sec-mode" style="width:auto;">
+        <select id="b-sec-mode" class="w-auto">
           <option value="specific" selected>Specific</option>
           <option value="every">Every (*)</option>
           <option value="step">Every N (*/N)</option>
@@ -509,7 +587,7 @@ function renderWebviewHtml(webview) {
     <div class="builder-row">
       <div class="builder-head">
         <strong>Minute (0-59)</strong>
-        <select id="b-min-mode" style="width:auto;">
+        <select id="b-min-mode" class="w-auto">
           <option value="every">Every (*)</option>
           <option value="step">Every N (*/N)</option>
           <option value="range">Range (A-B)</option>
@@ -522,7 +600,7 @@ function renderWebviewHtml(webview) {
     <div class="builder-row">
       <div class="builder-head">
         <strong>Hour (0-23 UTC)</strong>
-        <select id="b-hour-mode" style="width:auto;">
+        <select id="b-hour-mode" class="w-auto">
           <option value="every">Every (*)</option>
           <option value="step">Every N (*/N)</option>
           <option value="range">Range (A-B)</option>
@@ -535,7 +613,7 @@ function renderWebviewHtml(webview) {
     <div class="builder-row">
       <div class="builder-head">
         <strong>Day of Month (1-31)</strong>
-        <select id="b-dom-mode" style="width:auto;">
+        <select id="b-dom-mode" class="w-auto">
           <option value="every" selected>Every (*)</option>
           <option value="step">Every N (*/N)</option>
           <option value="range">Range (A-B)</option>
@@ -548,7 +626,7 @@ function renderWebviewHtml(webview) {
     <div class="builder-row">
       <div class="builder-head">
         <strong>Month (JAN-DEC)</strong>
-        <select id="b-month-mode" style="width:auto;">
+        <select id="b-month-mode" class="w-auto">
           <option value="every" selected>Every (*)</option>
           <option value="specific">Selected Months</option>
         </select>
@@ -559,7 +637,7 @@ function renderWebviewHtml(webview) {
     <div class="builder-row">
       <div class="builder-head">
         <strong>Day of Week (SUN-SAT)</strong>
-        <select id="b-dow-mode" style="width:auto;">
+        <select id="b-dow-mode" class="w-auto">
           <option value="every">Every (*)</option>
           <option value="weekdays" selected>Weekdays (1-5)</option>
           <option value="weekends">Weekends (0,6)</option>
@@ -623,10 +701,64 @@ function renderWebviewHtml(webview) {
         <button id="btn-hb-refresh" type="button" class="btn">Refresh</button>
         <button id="btn-hb-clear-key" type="button" class="btn">Clear</button>
       </div>
-      <div class="row" style="justify-content:space-between;">
+      <div class="row row-between">
         <span id="hb-key-status" class="muted">Not connected</span>
-        <button id="btn-hb-pro-link" type="button" class="link-btn row-fixed">Get Pro Key</button>
+        <button id="btn-hb-pro-link" type="button" class="link-btn row-fixed">Web Checkout</button>
       </div>
+      <div id="pro-active-badge" class="status-line hidden"></div>
+      <details id="pro-checkout-details" class="checkout-details">
+        <summary class="checkout-summary">Get Pro Key ($2/7d · $5/30d · $12/90d USDC) — In-IDE 2-Step Checkout</summary>
+        <div class="checkout-body">
+          <div class="checkout-grid">
+            <div>
+              <label for="pro-checkout-chain">Chain</label>
+              <select id="pro-checkout-chain">
+                <option value="base">Base USDC</option>
+                <option value="arbitrum">Arbitrum USDC</option>
+                <option value="solana">Solana USDC</option>
+              </select>
+            </div>
+            <div>
+              <label for="pro-checkout-plan">Plan</label>
+              <select id="pro-checkout-plan">
+                <option value="7d">$2 / 7d Sprint</option>
+                <option value="30d" selected>$5 / 30d Pro</option>
+                <option value="90d">$12 / 90d Pro</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="pro-checkout-payer">Optional Sender Wallet Address</label>
+            <input id="pro-checkout-payer" class="mono" type="text" placeholder="Optional 0x... (Base/Arbitrum) or Base58 (Solana)" />
+          </div>
+          <div class="row">
+            <button id="btn-pro-quote" type="button" class="btn btn-primary">1. Generate Exact USDC Amount</button>
+            <button id="btn-pro-clear-quote" type="button" class="btn row-fixed hidden">New Quote</button>
+          </div>
+          <div id="pro-quote-status" class="status-line muted"></div>
+          <div id="pro-quote-box" class="quote-box hidden">
+            <div class="row row-between">
+              <span class="quote-amount" id="pro-quote-amount"></span>
+              <button id="btn-pro-copy-amount" type="button" class="btn row-fixed">Copy Amount</button>
+            </div>
+            <div class="row row-between">
+              <span class="muted" id="pro-quote-chain-label">Receiver Address</span>
+              <button id="btn-pro-copy-receiver" type="button" class="btn row-fixed">Copy Receiver</button>
+            </div>
+            <div class="quote-addr" id="pro-quote-receiver"></div>
+            <div class="row">
+              <button id="btn-pro-pay-wallet" type="button" class="btn btn-primary">Pay Exact USDC in Browser Wallet →</button>
+            </div>
+            <div class="quote-note" id="pro-quote-expiry">Send the exact 6-decimal amount to cryptographically bind your session.</div>
+            <div>
+              <label for="pro-checkout-tx">Transaction Hash / Signature</label>
+              <input id="pro-checkout-tx" class="mono" type="text" placeholder="0x... (Base/Arbitrum txHash) or Solana signature" />
+            </div>
+            <button id="btn-pro-activate" type="button" class="btn btn-primary">2. Verify &amp; Auto-Activate Key</button>
+            <div id="pro-activate-status" class="status-line muted"></div>
+          </div>
+        </div>
+      </details>
     </div>
 
     <div class="card stack">
@@ -640,13 +772,13 @@ function renderWebviewHtml(webview) {
           <label for="hb-cron">Cron Expression</label>
           <input id="hb-cron" class="mono" type="text" value="30 2 * * 1-5" />
         </div>
-        <div style="max-width: 110px;">
+        <div class="w-110">
           <label for="hb-interval">Interval (sec)</label>
           <input id="hb-interval" type="number" min="10" value="86400" />
         </div>
       </div>
       <div class="row">
-        <div style="max-width: 110px;">
+        <div class="w-110">
           <label for="hb-grace">Grace (sec)</label>
           <input id="hb-grace" type="number" min="0" value="300" />
         </div>
@@ -681,6 +813,30 @@ function renderWebviewHtml(webview) {
     </div>
   </section>
 
+  <footer class="action-bar" aria-label="Companion DeFi rails and MCP suite">
+    <div class="action-bar-row">
+      <span>Live DeFi &amp; MCP Suite:</span>
+      <button class="companion-link-btn" data-companion-url="https://sharp.monis.dpdns.org/" type="button">Sharp Terminal v2.4.0</button>
+      <span>&middot;</span>
+      <button class="companion-link-btn" data-companion-url="https://sharp.monis.dpdns.org/perps" type="button">Sharp Perps (89)</button>
+      <span>&middot;</span>
+      <button class="companion-link-btn" data-companion-url="https://sharp.monis.dpdns.org/copy-whales" type="button">Copy Whales</button>
+      <span>&middot;</span>
+      <button class="companion-link-btn" data-companion-url="https://swap.monis.dpdns.org/" type="button">MoniSwap Top-50 Rug-Shield</button>
+      <span>&middot;</span>
+      <button class="companion-link-btn" data-companion-url="https://route.monis.dpdns.org/" type="button">AgentRoute 40 Corridors (59 Chains)</button>
+      <span>&middot;</span>
+      <button class="companion-link-btn" data-companion-url="https://adityawirawan002.github.io/defi-agent-tools/" type="button">DeFi AI-Agent Tool Playground</button>
+      <span>&middot;</span>
+      <button class="companion-link-btn" data-companion-url="https://huggingface.co/Moni73" type="button">7 HF Spaces + Open Dataset</button>
+    </div>
+    <div class="action-bar-row">
+      <button class="companion-link-btn" data-companion-copy="npx @moni73/sharp-poly-cli@1.4.0" type="button">Copy npx @moni73/sharp-poly-cli@1.4.0</button>
+      <span>&middot;</span>
+      <button class="companion-link-btn" data-companion-copy="npx @moni73/defi-agent-tools@1.2.0" type="button">Copy npx @moni73/defi-agent-tools@1.2.0</button>
+    </div>
+  </footer>
+
   <script nonce="${nonce}">
     (function () {
       const vscode = typeof acquireVsCodeApi === "function" ? acquireVsCodeApi() : { postMessage: function () {} };
@@ -703,7 +859,8 @@ function renderWebviewHtml(webview) {
           month: { mode: "every", selected: [1] },
           dow: { mode: "weekdays", selected: [1, 2, 3, 4, 5] }
         },
-        hasProKey: false
+        hasProKey: false,
+        pendingCheckout: null
       };
 
       function $(id) {
@@ -1184,6 +1341,99 @@ function renderWebviewHtml(webview) {
       $("btn-hb-pro-link").addEventListener("click", function () {
         vscode.postMessage({ type: "openExternal", url: BOOTSTRAP.proUrl });
       });
+
+      function renderProActiveBadge(status) {
+        const badge = $("pro-active-badge");
+        if (!badge) return;
+        if (!status || !status.active) {
+          badge.textContent = "";
+          badge.classList.add("hidden");
+          return;
+        }
+        const plan = String(status.plan || "Pro");
+        const chain = String(status.chain || "usdc");
+        const days = Number.isFinite(Number(status.daysRemaining)) ? Number(status.daysRemaining) : 0;
+        badge.textContent = "Pro Active: " + plan + " (" + chain + ") — " + days + "d left";
+        badge.classList.remove("hidden");
+      }
+
+      function renderProPendingCheckout(intent) {
+        state.pendingCheckout = intent || null;
+        const box = $("pro-quote-box");
+        const clearBtn = $("btn-pro-clear-quote");
+        if (!intent) {
+          box.classList.add("hidden");
+          clearBtn.classList.add("hidden");
+          return;
+        }
+        $("pro-checkout-chain").value = intent.chain || "base";
+        $("pro-checkout-plan").value = intent.plan || "30d";
+        $("pro-quote-amount").textContent = String(intent.exactAmountUsdc || "") + " USDC";
+        const chainName = intent.chain === "solana" ? "Solana" : intent.chain === "arbitrum" ? "Arbitrum" : "Base";
+        $("pro-quote-chain-label").textContent = chainName + " USDC Receiver";
+        $("pro-quote-receiver").textContent = String(intent.receiver || "");
+        const expText = intent.expiresAt ? " Expires " + String(intent.expiresAt).slice(11, 19) + " UTC." : "";
+        $("pro-quote-expiry").textContent = "Send the exact 6-decimal amount to cryptographically bind your session." + expText;
+        box.classList.remove("hidden");
+        clearBtn.classList.remove("hidden");
+        $("pro-checkout-details").open = true;
+      }
+
+      $("btn-pro-quote").addEventListener("click", function () {
+        $("btn-pro-quote").disabled = true;
+        $("pro-quote-status").textContent = "Generating bound 6-decimal USDC quote...";
+        vscode.postMessage({
+          type: "proCheckout",
+          chain: $("pro-checkout-chain").value,
+          plan: $("pro-checkout-plan").value,
+          payerAddress: $("pro-checkout-payer").value.trim()
+        });
+      });
+      $("btn-pro-clear-quote").addEventListener("click", function () {
+        $("pro-checkout-tx").value = "";
+        $("pro-quote-status").textContent = "";
+        $("pro-activate-status").textContent = "";
+        renderProPendingCheckout(null);
+        vscode.postMessage({ type: "proClearCheckout" });
+      });
+      $("btn-pro-copy-amount").addEventListener("click", function () {
+        if (state.pendingCheckout && state.pendingCheckout.exactAmountUsdc) {
+          vscode.postMessage({ type: "copyText", text: String(state.pendingCheckout.exactAmountUsdc) });
+        }
+      });
+      $("btn-pro-copy-receiver").addEventListener("click", function () {
+        if (state.pendingCheckout && state.pendingCheckout.receiver) {
+          vscode.postMessage({ type: "copyText", text: String(state.pendingCheckout.receiver) });
+        }
+      });
+      $("btn-pro-pay-wallet").addEventListener("click", function () {
+        const c = state.pendingCheckout;
+        if (!c || !c.receiver) return;
+        const micros = c.exactAmountMicros || Math.round(Number(c.exactAmountUsdc || 0) * 1e6);
+        const qs = new URLSearchParams({
+          payChain: String(c.chain || "base"),
+          payMicros: String(micros),
+          payTo: String(c.receiver),
+          payAmount: String(c.exactAmountUsdc || ""),
+          payPlan: String(c.plan || "30d"),
+          payIntent: String(c.intentId || "ide_handoff")
+        });
+        vscode.postMessage({ type: "openExternal", url: "https://monitor.monis.dpdns.org/?" + qs.toString() });
+      });
+      $("btn-pro-activate").addEventListener("click", function () {
+        const txHash = $("pro-checkout-tx").value.trim();
+        if (!txHash) {
+          $("pro-activate-status").textContent = "Error: Paste your on-chain txHash / transaction signature.";
+          return;
+        }
+        $("btn-pro-activate").disabled = true;
+        $("pro-activate-status").textContent = "Verifying on-chain USDC transfer...";
+        vscode.postMessage({
+          type: "proActivate",
+          intentId: state.pendingCheckout ? state.pendingCheckout.intentId : "",
+          txHash: txHash
+        });
+      });
       $("btn-hb-create").addEventListener("click", function () {
         $("hb-status").textContent = "Creating heartbeat monitor...";
         vscode.postMessage({
@@ -1246,11 +1496,56 @@ function renderWebviewHtml(webview) {
           $("hb-key-status").textContent = msg.connected
             ? ("Connected (" + (msg.maskedKey || "mcpw_...") + ")")
             : "Not connected";
+          if (msg.pendingCheckout !== undefined) {
+            renderProPendingCheckout(msg.pendingCheckout || null);
+          }
           if (!msg.connected) {
+            renderProActiveBadge(null);
             $("hb-list").replaceChildren(
               el("div", { className: "muted" }, "Connect a Pro key above to list and manage cloud heartbeats.")
             );
             $("hb-count").textContent = "0";
+          }
+          return;
+        }
+        if (msg.type === "proStatusResult") {
+          if (msg.data && msg.data.active) {
+            renderProActiveBadge(msg.data);
+          } else {
+            renderProActiveBadge(null);
+          }
+          return;
+        }
+        if (msg.type === "proCheckoutResult") {
+          $("btn-pro-quote").disabled = false;
+          if (msg.error) {
+            $("pro-quote-status").textContent = "Error: " + msg.error;
+            return;
+          }
+          $("pro-quote-status").textContent = "Exact quote bound & saved locally.";
+          renderProPendingCheckout(msg.data);
+          return;
+        }
+        if (msg.type === "proCheckoutCleared") {
+          renderProPendingCheckout(null);
+          return;
+        }
+        if (msg.type === "proActivateResult") {
+          $("btn-pro-activate").disabled = false;
+          if (msg.error) {
+            $("pro-activate-status").textContent = "Error: " + msg.error;
+            return;
+          }
+          const act = msg.activated || {};
+          if (act.apiKey) {
+            $("hb-apikey").value = act.apiKey;
+          }
+          $("pro-checkout-tx").value = "";
+          renderProPendingCheckout(null);
+          $("pro-checkout-details").open = false;
+          $("hb-status").textContent = "Pro key activated & saved (" + (act.plan || "Pro") + ")!";
+          if (Array.isArray(msg.heartbeats)) {
+            renderHeartbeatList(msg.heartbeats);
           }
           return;
         }
@@ -1277,6 +1572,22 @@ function renderWebviewHtml(webview) {
       initTimeZones();
       initPresets();
       initBuilder();
+      document.querySelectorAll("[data-companion-url]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var url = btn.getAttribute("data-companion-url");
+          if (url) {
+            vscode.postMessage({ type: "openExternal", url: url });
+          }
+        });
+      });
+      document.querySelectorAll("[data-companion-copy]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.getAttribute("data-companion-copy");
+          if (text) {
+            vscode.postMessage({ type: "copyText", text: text, label: "CLI command" });
+          }
+        });
+      });
       vscode.postMessage({ type: "webviewReady" });
       requestAnalyze();
     })();

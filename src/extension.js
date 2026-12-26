@@ -14,11 +14,42 @@ const {
   listHeartbeats,
   createHeartbeat,
   deleteHeartbeat,
-  sendTestPing
+  sendTestPing,
+  createProCheckout,
+  activateProCheckout,
+  getProStatus
 } = require("./core");
 const { renderWebviewHtml } = require("./webview");
 
 const PRO_KEY_STATE_ID = "cronDevkit.proApiKey";
+const PENDING_CHECKOUT_STATE_ID = "cronDevkit.pendingProCheckout";
+
+function isUnexpiredCheckout(intent) {
+  if (!intent || typeof intent !== "object" || !intent.intentId || !intent.claimSecret) {
+    return false;
+  }
+  const expMs = typeof intent.expiresAtUnix === "number"
+    ? intent.expiresAtUnix * 1000
+    : Date.parse(intent.expiresAt || "");
+  return Number.isFinite(expMs) ? expMs > Date.now() + 5000 : true;
+}
+
+function publicCheckoutView(intent) {
+  if (!isUnexpiredCheckout(intent)) return null;
+  return {
+    intentId: intent.intentId,
+    chain: intent.chain,
+    plan: intent.plan,
+    receiver: intent.receiver,
+    usdcContract: intent.usdcContract || "",
+    exactAmountUsdc: intent.exactAmountUsdc,
+    exactAmountMicros: intent.exactAmountMicros,
+    payerAddress: intent.payerAddress || null,
+    createdAt: intent.createdAt || "",
+    expiresAt: intent.expiresAt || "",
+    expiresAtUnix: intent.expiresAtUnix || null
+  };
+}
 
 function maskApiKey(apiKey) {
   const s = String(apiKey || "");
@@ -77,13 +108,37 @@ class CronDevkitViewProvider {
     return String(this._context.globalState.get(PRO_KEY_STATE_ID, "") || "").trim();
   }
 
+  _getPendingCheckout() {
+    const raw = this._context.globalState.get(PENDING_CHECKOUT_STATE_ID, null);
+    return isUnexpiredCheckout(raw) ? raw : null;
+  }
+
+  async _setPendingCheckout(intent) {
+    await this._context.globalState.update(PENDING_CHECKOUT_STATE_ID, intent || null);
+  }
+
   _sendKeyState() {
     const key = this._getStoredProKey();
     this.postToWebview({
       type: "proKeyState",
       connected: Boolean(key),
-      maskedKey: key ? maskApiKey(key) : ""
+      maskedKey: key ? maskApiKey(key) : "",
+      pendingCheckout: publicCheckoutView(this._getPendingCheckout())
     });
+  }
+
+  async _pushProStatus(apiKey) {
+    const key = String(apiKey !== undefined ? apiKey : this._getStoredProKey() || "").trim();
+    if (!key) {
+      this.postToWebview({ type: "proStatusResult", data: null });
+      return;
+    }
+    try {
+      const data = await getProStatus({ apiKey: key });
+      this.postToWebview({ type: "proStatusResult", data });
+    } catch (err) {
+      this.postToWebview({ type: "proStatusResult", error: err.message });
+    }
   }
 
   async _handleMessage(msg) {
@@ -91,6 +146,15 @@ class CronDevkitViewProvider {
 
     if (msg.type === "webviewReady") {
       this._sendKeyState();
+      const key = this._getStoredProKey();
+      if (key) {
+        this._pushProStatus(key).catch(() => {});
+      }
+      return;
+    }
+
+    if (msg.type === "proStatus") {
+      await this._pushProStatus(msg.apiKey);
       return;
     }
 
@@ -183,6 +247,7 @@ class CronDevkitViewProvider {
           heartbeats: extractHeartbeatList(res),
           message: "Pro key saved and heartbeats synced."
         });
+        await this._pushProStatus(cleanKey);
       } catch (err) {
         this.postToWebview({ type: "heartbeatError", error: err.message });
       }
@@ -192,11 +257,96 @@ class CronDevkitViewProvider {
     if (msg.type === "clearProKey") {
       await this._context.globalState.update(PRO_KEY_STATE_ID, "");
       this._sendKeyState();
+      this.postToWebview({ type: "proStatusResult", data: null });
       this.postToWebview({
         type: "heartbeatsLoaded",
         heartbeats: [],
         message: "Pro API key cleared."
       });
+      return;
+    }
+
+    if (msg.type === "proCheckout") {
+      try {
+        const quote = await createProCheckout({
+          chain: msg.chain,
+          plan: msg.plan,
+          payerAddress: msg.payerAddress
+        });
+        const record = {
+          intentId: quote.intentId,
+          claimSecret: quote.claimSecret,
+          chain: quote.chain,
+          plan: quote.plan,
+          receiver: quote.receiver,
+          usdcContract: quote.usdcContract || "",
+          exactAmountUsdc: quote.exactAmountUsdc,
+          exactAmountMicros: quote.exactAmountMicros,
+          payerAddress: quote.payerAddress || null,
+          createdAt: quote.createdAt || "",
+          expiresAt: quote.expiresAt || "",
+          expiresAtUnix: quote.expiresAtUnix || null
+        };
+        await this._setPendingCheckout(record);
+        this.postToWebview({
+          type: "proCheckoutResult",
+          data: publicCheckoutView(record)
+        });
+      } catch (err) {
+        this.postToWebview({
+          type: "proCheckoutResult",
+          error: err.message
+        });
+      }
+      return;
+    }
+
+    if (msg.type === "proClearCheckout") {
+      await this._setPendingCheckout(null);
+      this.postToWebview({ type: "proCheckoutCleared" });
+      return;
+    }
+
+    if (msg.type === "proActivate") {
+      const pending = this._getPendingCheckout();
+      const intentId = String((pending && pending.intentId) || msg.intentId || "").trim();
+      const claimSecret = String((pending && pending.claimSecret) || msg.claimSecret || "").trim();
+      try {
+        const activated = await activateProCheckout({
+          intentId,
+          claimSecret,
+          txHash: msg.txHash
+        });
+        const cleanKey = validateProApiKey(activated.apiKey);
+        await this._context.globalState.update(PRO_KEY_STATE_ID, cleanKey);
+        await this._setPendingCheckout(null);
+        this._sendKeyState();
+        let heartbeats = [];
+        try {
+          const res = await listHeartbeats(cleanKey);
+          heartbeats = extractHeartbeatList(res);
+        } catch {
+          heartbeats = [];
+        }
+        this.postToWebview({
+          type: "proActivateResult",
+          ok: true,
+          activated: {
+            apiKey: cleanKey,
+            plan: activated.plan,
+            chain: activated.chain,
+            expiresAt: activated.expiresAt,
+            maxMonitors: activated.maxMonitors
+          },
+          heartbeats
+        });
+        await this._pushProStatus(cleanKey);
+      } catch (err) {
+        this.postToWebview({
+          type: "proActivateResult",
+          error: err.message
+        });
+      }
       return;
     }
 
@@ -212,6 +362,7 @@ class CronDevkitViewProvider {
           heartbeats: extractHeartbeatList(res),
           message: "Heartbeats refreshed."
         });
+        await this._pushProStatus(key);
       } catch (err) {
         this.postToWebview({ type: "heartbeatError", error: err.message });
       }
