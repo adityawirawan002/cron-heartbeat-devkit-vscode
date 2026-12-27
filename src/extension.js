@@ -10,7 +10,7 @@ const {
   lintCron,
   exportPlatformSnippets,
   validateProApiKey,
-  validateHttpsUrl,
+  sanitizeExternalUrl,
   listHeartbeats,
   createHeartbeat,
   deleteHeartbeat,
@@ -231,8 +231,12 @@ class CronDevkitViewProvider {
     }
 
     if (msg.type === "openExternal") {
-      const cleanUrl = validateHttpsUrl(msg.url, "External URL");
-      await vscode.env.openExternal(vscode.Uri.parse(cleanUrl));
+      try {
+        const cleanUrl = sanitizeExternalUrl(msg.url);
+        await vscode.env.openExternal(vscode.Uri.parse(cleanUrl));
+      } catch {
+        // ignore unsafe or non-https external URLs
+      }
       return;
     }
 

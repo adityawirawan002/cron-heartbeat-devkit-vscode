@@ -2,7 +2,7 @@
   "name": "cron-heartbeat-devkit",
   "displayName": "Cron, Schedule & Heartbeat DevKit — Explainer, Timezones & Alerts",
   "description": "Zero-dependency Cron, Schedule & Heartbeat workbench for VS Code, Cursor & Windsurf: 5/6-field & macro cron parser, plain-English explainer, multi-timezone next-run simulator, production footgun linter, visual builder, GitHub Actions/Kubernetes/Cloudflare/crontab/systemd/curl exporters, and optional Dead Man's Switch heartbeat monitoring.",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "publisher": "adityawirawan002",
   "license": "MIT",
   "author": {

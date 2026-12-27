@@ -4,6 +4,12 @@ const HEARTBEAT_BASE_URL = "https://monitor.monis.dpdns.org";
 const HEARTBEAT_PRO_URL = "https://monitor.monis.dpdns.org/#pro";
 
 const COMPANION_LINKS = Object.freeze({
+  moniWatchCloud: `${HEARTBEAT_BASE_URL}/`,
+  moniWatchPro: HEARTBEAT_PRO_URL,
+  moniWatchDemo: `${HEARTBEAT_BASE_URL}/status/moni-demo`,
+  cronEvaluatorOnline: "https://tools.monis.dpdns.org/cron-regex",
+  moniTools: "https://tools.monis.dpdns.org/",
+  moniHub: "https://monis.dpdns.org/",
   sharpTerminal: "https://sharp.monis.dpdns.org/",
   sharpPerps: "https://sharp.monis.dpdns.org/perps",
   sharpCopyWhales: "https://sharp.monis.dpdns.org/copy-whales",
@@ -1175,6 +1181,25 @@ function validateProApiKey(apiKey) {
   return clean;
 }
 
+function isSafeExternalUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return false;
+  const trimmed = rawUrl.trim();
+  if (!trimmed || /[\u0000-\u001f\u007f]/.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeExternalUrl(rawUrl) {
+  if (!isSafeExternalUrl(rawUrl)) {
+    throw new Error("Only valid https:// URLs are permitted.");
+  }
+  return new URL(rawUrl.trim()).toString();
+}
+
 function validateHttpsUrl(url, label = "URL") {
   const raw = String(url || "").trim();
   let parsed;
@@ -1183,10 +1208,64 @@ function validateHttpsUrl(url, label = "URL") {
   } catch {
     throw new Error(`Invalid ${label}: "${raw}".`);
   }
-  if (parsed.protocol !== "https:") {
+  if (parsed.protocol !== "https:" || !parsed.hostname) {
     throw new Error(`${label} must use https://.`);
   }
   return parsed.toString();
+}
+
+function buildHeartbeatCheckoutUrl(options = {}) {
+  const chain = PRO_CHECKOUT_CHAINS.has(String(options.chain || "").trim().toLowerCase())
+    ? String(options.chain).trim().toLowerCase()
+    : "base";
+  const plan = PRO_CHECKOUT_PLANS.has(String(options.plan || "").trim().toLowerCase())
+    ? String(options.plan).trim().toLowerCase()
+    : "30d";
+  const params = new URLSearchParams({
+    payChain: chain,
+    payPlan: plan,
+    payIntent: String(options.intentId || "ide_handoff").trim() || "ide_handoff"
+  });
+  if (options.microAmount !== undefined && options.microAmount !== null && String(options.microAmount).trim()) {
+    params.set("payMicros", String(options.microAmount).trim());
+  }
+  if (options.receiver && String(options.receiver).trim()) {
+    params.set("payTo", String(options.receiver).trim());
+  }
+  if (options.amountUsdc && String(options.amountUsdc).trim()) {
+    params.set("payAmount", String(options.amountUsdc).trim());
+  }
+  return sanitizeExternalUrl(`${HEARTBEAT_BASE_URL}/?${params.toString()}`);
+}
+
+function buildConversionLinks() {
+  return Object.freeze([
+    Object.freeze({
+      id: "moni-watch-cloud",
+      label: "Moni Watch Cloud Cron & MCP Monitor",
+      url: sanitizeExternalUrl(COMPANION_LINKS.moniWatchCloud)
+    }),
+    Object.freeze({
+      id: "moni-watch-pro",
+      label: "Moni Watch Pro (mcpw_)",
+      url: sanitizeExternalUrl(COMPANION_LINKS.moniWatchPro)
+    }),
+    Object.freeze({
+      id: "cron-evaluator-online",
+      label: "Online Cron Expression Evaluator",
+      url: sanitizeExternalUrl(COMPANION_LINKS.cronEvaluatorOnline)
+    }),
+    Object.freeze({
+      id: "moni-devtools",
+      label: "Moni DevTools",
+      url: sanitizeExternalUrl(COMPANION_LINKS.moniTools)
+    }),
+    Object.freeze({
+      id: "moni-ecosystem-hub",
+      label: "Moni Agent Ecosystem Hub",
+      url: sanitizeExternalUrl(COMPANION_LINKS.moniHub)
+    })
+  ]);
 }
 
 function validateHeartbeatSlug(slug) {
@@ -1449,7 +1528,11 @@ module.exports = {
   lintCron,
   exportPlatformSnippets,
   validateProApiKey,
+  isSafeExternalUrl,
+  sanitizeExternalUrl,
   validateHttpsUrl,
+  buildHeartbeatCheckoutUrl,
+  buildConversionLinks,
   validateHeartbeatSlug,
   listHeartbeats,
   createHeartbeat,

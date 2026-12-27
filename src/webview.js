@@ -815,6 +815,20 @@ function renderWebviewHtml(webview) {
 
   <footer class="action-bar" aria-label="Companion DeFi rails and MCP suite">
     <div class="action-bar-row">
+      <span>Cloud Cron &amp; DevTools:</span>
+      <button class="companion-link-btn" data-companion-url="https://monitor.monis.dpdns.org/" type="button">Moni Watch Cloud</button>
+      <span>&middot;</span>
+      <button class="companion-link-btn" data-companion-url="https://monitor.monis.dpdns.org/#pro" type="button">Pro mcpw_ Upgrade</button>
+      <span>&middot;</span>
+      <button class="companion-link-btn" data-companion-url="https://monitor.monis.dpdns.org/status/moni-demo" type="button">Live Status Demo</button>
+      <span>&middot;</span>
+      <button class="companion-link-btn" data-companion-url="https://tools.monis.dpdns.org/cron-regex" type="button">Online Cron Evaluator</button>
+      <span>&middot;</span>
+      <button class="companion-link-btn" data-companion-url="https://tools.monis.dpdns.org/" type="button">Moni DevTools</button>
+      <span>&middot;</span>
+      <button class="companion-link-btn" data-companion-url="https://monis.dpdns.org/" type="button">Ecosystem Hub</button>
+    </div>
+    <div class="action-bar-row">
       <span>Live DeFi &amp; MCP Suite:</span>
       <button class="companion-link-btn" data-companion-url="https://sharp.monis.dpdns.org/" type="button">Sharp Terminal v2.4.0</button>
       <span>&middot;</span>
@@ -833,7 +847,7 @@ function renderWebviewHtml(webview) {
     <div class="action-bar-row">
       <button class="companion-link-btn" data-companion-copy="npx @moni73/sharp-poly-cli@1.4.0" type="button">Copy npx @moni73/sharp-poly-cli@1.4.0</button>
       <span>&middot;</span>
-      <button class="companion-link-btn" data-companion-copy="npx @moni73/defi-agent-tools@1.2.0" type="button">Copy npx @moni73/defi-agent-tools@1.2.0</button>
+      <button class="companion-link-btn" data-companion-copy="npx @moni73/defi-agent-tools@1.3.1" type="button">Copy npx @moni73/defi-agent-tools@1.3.1</button>
     </div>
   </footer>
 
@@ -865,6 +879,24 @@ function renderWebviewHtml(webview) {
 
       function $(id) {
         return document.getElementById(id);
+      }
+
+      function isSafeExternalUrl(raw) {
+        if (typeof raw !== "string") return false;
+        const trimmed = raw.trim();
+        if (!trimmed) return false;
+        try {
+          const parsed = new URL(trimmed);
+          return parsed.protocol === "https:" && Boolean(parsed.hostname);
+        } catch {
+          return false;
+        }
+      }
+
+      function openSafeExternal(rawUrl) {
+        if (!isSafeExternalUrl(rawUrl)) return;
+        const parsed = new URL(rawUrl.trim());
+        vscode.postMessage({ type: "openExternal", url: parsed.toString() });
       }
 
       function el(tag, attrs, text) {
@@ -1339,7 +1371,7 @@ function renderWebviewHtml(webview) {
         vscode.postMessage({ type: "clearProKey" });
       });
       $("btn-hb-pro-link").addEventListener("click", function () {
-        vscode.postMessage({ type: "openExternal", url: BOOTSTRAP.proUrl });
+        openSafeExternal(BOOTSTRAP.proUrl);
       });
 
       function renderProActiveBadge(status) {
@@ -1418,7 +1450,7 @@ function renderWebviewHtml(webview) {
           payPlan: String(c.plan || "30d"),
           payIntent: String(c.intentId || "ide_handoff")
         });
-        vscode.postMessage({ type: "openExternal", url: "https://monitor.monis.dpdns.org/?" + qs.toString() });
+        openSafeExternal("https://monitor.monis.dpdns.org/?" + qs.toString());
       });
       $("btn-pro-activate").addEventListener("click", function () {
         const txHash = $("pro-checkout-tx").value.trim();
@@ -1576,7 +1608,7 @@ function renderWebviewHtml(webview) {
         btn.addEventListener("click", function () {
           var url = btn.getAttribute("data-companion-url");
           if (url) {
-            vscode.postMessage({ type: "openExternal", url: url });
+            openSafeExternal(url);
           }
         });
       });

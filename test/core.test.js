@@ -479,7 +479,7 @@ test("package.json declares zero dependencies and exact publisher/commands/views
   assert.equal(pkg.name, "cron-heartbeat-devkit");
   assert.equal(pkg.displayName, "Cron, Schedule & Heartbeat DevKit — Explainer, Timezones & Alerts");
   assert.equal(pkg.publisher, "adityawirawan002");
-  assert.equal(pkg.version, "1.1.3");
+  assert.equal(pkg.version, "1.1.4");
   assert.equal(pkg.license, "MIT");
   assert.equal(pkg.homepage, "https://monitor.monis.dpdns.org");
   assert.equal("repository" in pkg, false);
@@ -665,5 +665,69 @@ test("Companion DeFi & MCP suite links are exported and rendered in footer with 
     assert.ok(html.includes(url), `Missing companion URL ${url}`);
   }
   assert.ok(html.includes("npx @moni73/sharp-poly-cli@1.4.0"));
-  assert.ok(html.includes("npx @moni73/defi-agent-tools@1.2.0"));
+  assert.ok(html.includes("npx @moni73/defi-agent-tools@1.3.1"));
+});
+
+test("Strict https://-only external URL validation & Cron/Heartbeat conversion deep-link builders", () => {
+  const {
+    isSafeExternalUrl,
+    sanitizeExternalUrl,
+    buildHeartbeatCheckoutUrl,
+    buildConversionLinks
+  } = require("../src/core");
+
+  assert.equal(isSafeExternalUrl("https://monitor.monis.dpdns.org/"), true);
+  assert.equal(sanitizeExternalUrl("https://tools.monis.dpdns.org/cron-regex"), "https://tools.monis.dpdns.org/cron-regex");
+  assert.equal(sanitizeExternalUrl("https://monis.dpdns.org/"), "https://monis.dpdns.org/");
+
+  const badUrls = [
+    "javascript:alert(1)",
+    "JAVASCRIPT:alert(1)",
+    "http://monitor.monis.dpdns.org/",
+    "http://localhost:8080/",
+    "data:text/html,<script>alert(1)</script>",
+    "file:///etc/passwd",
+    "ftp://example.com/",
+    "not-a-url",
+    "",
+    "   ",
+    null,
+    undefined,
+    "https://monitor.monis.dpdns.org/\nHeader: injected"
+  ];
+  for (const bad of badUrls) {
+    assert.equal(isSafeExternalUrl(bad), false, `Expected reject for ${String(bad)}`);
+    assert.throws(() => sanitizeExternalUrl(bad), /Only valid https:\/\/ URLs are permitted/i);
+  }
+
+  const checkoutUrl = buildHeartbeatCheckoutUrl({
+    chain: "base",
+    plan: "30d",
+    microAmount: "5009876",
+    receiver: "0x2222222222222222222222222222222222222222",
+    amountUsdc: "5.009876",
+    intentId: "pi_cron_1"
+  });
+  assert.equal(isSafeExternalUrl(checkoutUrl), true);
+  assert.match(checkoutUrl, /^https:\/\/monitor\.monis\.dpdns\.org\/\?/);
+  assert.match(checkoutUrl, /payChain=base/);
+  assert.match(checkoutUrl, /payPlan=30d/);
+
+  const links = buildConversionLinks();
+  assert.ok(links.length >= 5);
+  for (const item of links) {
+    assert.equal(isSafeExternalUrl(item.url), true, `Unsafe conversion link: ${item.url}`);
+  }
+  assert.ok(links.some((l) => l.url === "https://monitor.monis.dpdns.org/"));
+  assert.ok(links.some((l) => l.url === "https://tools.monis.dpdns.org/cron-regex"));
+  assert.ok(links.some((l) => l.url === "https://tools.monis.dpdns.org/"));
+  assert.ok(links.some((l) => l.url === "https://monis.dpdns.org/"));
+
+  const html = renderWebviewHtml({ cspSource: "vscode-webview://unit-test" });
+  assert.ok(html.includes("https://monitor.monis.dpdns.org/"));
+  assert.ok(html.includes("https://tools.monis.dpdns.org/cron-regex"));
+  assert.ok(html.includes("https://monis.dpdns.org/"));
+  assert.ok(html.includes("function isSafeExternalUrl("));
+  assert.ok(html.includes("function openSafeExternal("));
+  assert.equal(/\.innerHTML\s*=|onclick\s*=|\sstyle\s*=/i.test(html), false);
 });

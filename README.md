@@ -44,15 +44,18 @@ Select any cron expression (even inside YAML like `- cron: '30 2 * * 1-5'`) and 
 
 - **Zero runtime npm dependencies** — built purely on Node.js standard libraries.
 - **Offline by default** — Parse, Visual Builder, Linter, and Platform Export never send network requests.
-- **Strict Webview CSP** — cryptographic per-render `nonce`, `default-src 'none'`, zero `unsafe-eval`, and zero `innerHTML`.
+- **Strict Webview CSP & `https://`-only URL Allowlist** — cryptographic per-render `nonce`, `default-src 'none'`, zero `unsafe-eval`, zero `innerHTML`, zero inline event handlers, and strict `https://`-only URL validation in both Webview and Extension Host.
 - Network calls to `https://monitor.monis.dpdns.org` happen only when you explicitly use the optional **Heartbeat Watch** tab.
 
 ## Live Non-Custodial DeFi & MCP Companion Suite (Optional)
 
+- **[Moni Watch Cloud Cron & MCP Heartbeat Monitor](https://monitor.monis.dpdns.org/)** — 10-min global checks, Slack/Discord/Webhook alerts, [Live Status Demo](https://monitor.monis.dpdns.org/status/moni-demo), and [Pro `mcpw_` upgrade](https://monitor.monis.dpdns.org/#pro)
+- **[Moni DevTools Online Cron Evaluator](https://tools.monis.dpdns.org/cron-regex)** & **[Moni DevTools](https://tools.monis.dpdns.org/)** — Browser-based cron & regex workbench
+- **[Moni Agent Ecosystem Hub](https://monis.dpdns.org/)** — Non-custodial developer & DeFi tool directory
 - **[Sharp Terminal v2.4.0](https://sharp.monis.dpdns.org/)** — Live prediction market intelligence with [/perps](https://sharp.monis.dpdns.org/perps) (89 Polymarket Perps), [/copy-whales](https://sharp.monis.dpdns.org/copy-whales), and CLI `npx @moni73/sharp-poly-cli@1.4.0`
 - **[MoniSwap Top-50 Solana Rug-Shield](https://swap.monis.dpdns.org/)** — Non-custodial Solana rug scanner & Jupiter Ultra V2 routing
 - **[AgentRoute 40 Bridge Corridors (59 Chains)](https://route.monis.dpdns.org/)** — Multi-rail cross-chain bridge & swap routing
-- **[DeFi AI-Agent Tool Playground (`@moni73/defi-agent-tools@1.2.0`)](https://adityawirawan002.github.io/defi-agent-tools/)** — Interactive MCP & CLI DeFi agent tools (`npx @moni73/defi-agent-tools@1.2.0`)
+- **[DeFi AI-Agent Tool Playground (`@moni73/defi-agent-tools@1.3.1`)](https://adityawirawan002.github.io/defi-agent-tools/)** — Interactive MCP & CLI DeFi agent tools (`npx @moni73/defi-agent-tools@1.3.1`)
 - **[7 Hugging Face Spaces + Open Dataset](https://huggingface.co/Moni73)** — Live interactive DeFi/MCP Spaces and open datasets
 
 ## License

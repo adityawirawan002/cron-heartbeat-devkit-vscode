@@ -2,6 +2,15 @@
 
 All notable changes to **Cron, Schedule & Heartbeat DevKit** will be documented in this file.
 
+## [1.1.4] - 2026-12-27
+
+### Security
+- Hardened external browser link handling to strict `https://`-only (`isSafeExternalUrl` / `sanitizeExternalUrl`) in both Webview and Extension Host (`vscode.env.openExternal`), strictly rejecting `http:`, `javascript:`, `data:`, `file:`, and malformed URLs without unhandled rejections.
+
+### Added
+- Exported pure deep-link helpers `buildHeartbeatCheckoutUrl` and `buildConversionLinks` in `src/core.js`.
+- Wired verified HTTP-200 1-click sidebar links for Moni Watch Cloud (`https://monitor.monis.dpdns.org/`), Pro `mcpw_` Upgrade (`https://monitor.monis.dpdns.org/#pro`), Live Status Demo (`https://monitor.monis.dpdns.org/status/moni-demo`), Online Cron Expression Evaluator (`https://tools.monis.dpdns.org/cron-regex`), Moni DevTools (`https://tools.monis.dpdns.org/`), and Moni Agent Ecosystem Hub (`https://monis.dpdns.org/`), and synced `@moni73/defi-agent-tools@1.3.1`.
+
 ## [1.1.3] - 2026-12-25
 
 ### Added
